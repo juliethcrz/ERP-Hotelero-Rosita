@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservas — ERP Hotel Rosita</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <nav class="sidebar d-flex flex-column p-3" style="min-height:100vh;min-width:220px;">
+    <h5 class="text-white mb-4 fw-bold">Hotel Rosita</h5>
+    <ul class="nav flex-column gap-1">
+      <li><a class="nav-link text-white" href="/views/dashboard.html">Dashboard</a></li>
+      <li><a class="nav-link text-white" href="/views/habitaciones.html">Habitaciones</a></li>
+      <li><a class="nav-link text-white active" href="/views/reservas.html">Reservas</a></li>
+    </ul>
+    <div class="mt-auto">
+      <small class="text-secondary" id="usuarioNombre"></small><br>
+      <button class="btn btn-sm btn-outline-light mt-2" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <div class="flex-grow-1 p-4 bg-light">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h4 class="mb-0">Gestión de reservas</h4>
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalReserva"
+              onclick="abrirModalNueva()">+ Nueva reserva</button>
+    </div>
+
+    <!-- Filtro por estado -->
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <button class="btn btn-sm btn-outline-secondary active" onclick="filtrar('todos',this)">Todas</button>
+      <button class="btn btn-sm btn-outline-primary"    onclick="filtrar('confirmada',this)">Confirmadas</button>
+      <button class="btn btn-sm btn-outline-success"    onclick="filtrar('activa',this)">Activas</button>
+      <button class="btn btn-sm btn-outline-danger"     onclick="filtrar('cancelada',this)">Canceladas</button>
+      <button class="btn btn-sm btn-outline-dark"       onclick="filtrar('finalizada',this)">Finalizadas</button>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-dark">
+            <tr><th>#</th><th>Cliente</th><th>Habitación</th><th>Entrada</th>
+                <th>Salida</th><th>Estado</th><th>Total</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tablaReservas">
+            <tr><td colspan="8" class="text-center py-3">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nueva reserva -->
+<div class="modal fade" id="modalReserva" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title">Nueva reserva</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formReserva">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Fechas de la reserva</label>
+              <div class="input-group">
+                <span class="input-group-text">Entrada</span>
+                <input type="date" class="form-control" id="fecha_entrada" required>
+              </div>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="input-group">
+                <span class="input-group-text">Salida</span>
+                <input type="date" class="form-control" id="fecha_salida" required>
+              </div>
+            </div>
+            <div class="col-12">
+              <button type="button" class="btn btn-outline-primary btn-sm" onclick="buscarDisponibles()">
+                Buscar habitaciones disponibles
+              </button>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Habitación disponible</label>
+              <select class="form-select" id="id_habitacion" required>
+                <option value="">— Busque primero las fechas —</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Cliente</label>
+              <select class="form-select" id="id_cliente" required></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Observaciones</label>
+              <textarea class="form-control" id="observaciones" rows="2"></textarea>
+            </div>
+          </div>
+          <div id="resumenReserva" class="alert alert-info mt-3 d-none"></div>
+        </form>
+        <div id="mensajeModal" class="alert d-none mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="guardarReserva()">Confirmar reserva</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cambio de estado -->
+<div class="modal fade" id="modalEstado" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title">Actualizar reserva #<span id="reservaId"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+        <label class="form-label">Nuevo estado</label>
+        <select class="form-select" id="nuevoEstado">
+          <option value="confirmada">Confirmada</option>
+          <option value="activa">Activa (check-in)</option>
+          <option value="finalizada">Finalizada (check-out)</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-warning" onclick="cambiarEstado()">Actualizar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const TOKEN = localStorage.getItem('token');
+  if (!TOKEN) window.location.href = '/';
+  document.getElementById('usuarioNombre').textContent = (JSON.parse(localStorage.getItem('usuario')||'{}')).nombre || '';
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  const api = (url, opts={}) => fetch(url, {
+    headers: { 'Authorization': 'Bearer '+TOKEN, 'Content-Type': 'application/json', ...opts.headers },
+    ...opts
+  }).then(r => r.json());
+
+  let todas = [];
+
+  async function cargarReservas() {
+    const data = await api('/api/reservas');
+    todas = data.reservas || [];
+    renderTabla(todas);
+  }
+
+  function badgeColor(estado) {
+    return { confirmada:'primary', activa:'success', finalizada:'secondary', cancelada:'danger', pendiente:'warning' }[estado]||'light';
+  }
+
+  function renderTabla(reservas) {
+    document.getElementById('tablaReservas').innerHTML = reservas.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>${r.cliente}<br><small class="text-muted">${r.numero_documento}</small></td>
+        <td>${r.habitacion}<br><small class="text-muted">${r.tipo_habitacion}</small></td>
+        <td>${r.fecha_entrada}</td>
+        <td>${r.fecha_salida}</td>
+        <td><span class="badge bg-${badgeColor(r.estado)}">${r.estado}</span></td>
+        <td>$${Number(r.total).toLocaleString('es-CO')}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-secondary"
+            onclick="abrirModalEstado(${r.id},'${r.estado}')">Actualizar</button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="8" class="text-center">Sin reservas</td></tr>';
+  }
+
+  function filtrar(estado, btn) {
+    document.querySelectorAll('[onclick^="filtrar"]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTabla(estado === 'todos' ? todas : todas.filter(r => r.estado === estado));
+  }
+
+  async function abrirModalNueva() {
+    document.getElementById('formReserva').reset();
+    document.getElementById('mensajeModal').className = 'alert d-none';
+    document.getElementById('resumenReserva').className = 'alert alert-info mt-3 d-none';
+    const clientes = await api('/api/clientes');
+    document.getElementById('id_cliente').innerHTML =
+      (clientes.clientes||[]).map(c => `<option value="${c.id}">${c.nombre} — ${c.numero_documento}</option>`).join('');
+  }
+
+  async function buscarDisponibles() {
+    const fe = document.getElementById('fecha_entrada').value;
+    const fs = document.getElementById('fecha_salida').value;
+    if (!fe || !fs || fs <= fe) {
+      alert('Ingresa fechas válidas (salida debe ser posterior a entrada).'); return;
+    }
+    const data = await api(`/api/habitaciones/disponibles?fecha_entrada=${fe}&fecha_salida=${fs}`);
+    const sel = document.getElementById('id_habitacion');
+    sel.innerHTML = (data.habitaciones||[]).length
+      ? (data.habitaciones||[]).map(h =>
+          `<option value="${h.id}" data-precio="${h.precio_noche}">${h.numero} — ${h.tipo} — $${Number(h.precio_noche).toLocaleString('es-CO')}/noche</option>`
+        ).join('')
+      : '<option value="">Sin habitaciones disponibles para esas fechas</option>';
+
+    sel.addEventListener('change', actualizarResumen);
+    actualizarResumen();
+  }
+
+  function actualizarResumen() {
+    const fe = document.getElementById('fecha_entrada').value;
+    const fs = document.getElementById('fecha_salida').value;
+    const sel = document.getElementById('id_habitacion');
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.dataset.precio) return;
+    const noches = Math.round((new Date(fs) - new Date(fe)) / 86400000);
+    const total  = noches * Number(opt.dataset.precio);
+    const res = document.getElementById('resumenReserva');
+    res.className = 'alert alert-info mt-3';
+    res.innerHTML = `<strong>${noches} noche(s)</strong> × $${Number(opt.dataset.precio).toLocaleString('es-CO')} = <strong>$${total.toLocaleString('es-CO')}</strong>`;
+  }
+
+  async function guardarReserva() {
+    const body = {
+      id_cliente:    parseInt(document.getElementById('id_cliente').value),
+      id_habitacion: parseInt(document.getElementById('id_habitacion').value),
+      fecha_entrada: document.getElementById('fecha_entrada').value,
+      fecha_salida:  document.getElementById('fecha_salida').value,
+      observaciones: document.getElementById('observaciones').value || undefined,
+    };
+    const res = await api('/api/reservas', { method:'POST', body: JSON.stringify(body) });
+    const msg = document.getElementById('mensajeModal');
+    if (res.reserva) {
+      msg.className = 'alert alert-success';
+      msg.textContent = `Reserva #${res.reserva.id} creada. Total: $${Number(res.reserva.total).toLocaleString('es-CO')}`;
+      setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('modalReserva')).hide(); cargarReservas(); }, 1500);
+    } else {
+      msg.className = 'alert alert-danger';
+      msg.textContent = res.error || (res.errores && res.errores[0]?.msg) || 'Error al crear la reserva.';
+    }
+  }
+
+  function abrirModalEstado(id, estadoActual) {
+    document.getElementById('editId').value = id;
+    document.getElementById('reservaId').textContent = id;
+    document.getElementById('nuevoEstado').value = estadoActual;
+    new bootstrap.Modal(document.getElementById('modalEstado')).show();
+  }
+
+  async function cambiarEstado() {
+    const id = document.getElementById('editId').value;
+    const estado = document.getElementById('nuevoEstado').value;
+    await api(`/api/reservas/${id}/estado`, { method:'PUT', body: JSON.stringify({ estado }) });
+    bootstrap.Modal.getInstance(document.getElementById('modalEstado')).hide();
+    cargarReservas();
+  }
+
+  cargarReservas();
+</script>
+</body>
+</html>

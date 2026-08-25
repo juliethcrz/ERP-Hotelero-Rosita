@@ -1,0 +1,18 @@
+Usuarios actualizados:
+[
+  {
+    "nombre": "Administrador",
+    "email": "admin@hotelrosita.com",
+    "rol": "Admin"
+  },
+  {
+    "nombre": "MarÃ­a RecepciÃ³n",
+    "email": "recepcion@hotelrosita.com",
+    "rol": "Recepcionista"
+  },
+  {
+    "nombre": "Carlos Bodega",
+    "email": "bodega@hotelrosita.com",
+    "rol": "JefeBodega"
+  }
+]

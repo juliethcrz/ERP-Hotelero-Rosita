@@ -1,0 +1,7 @@
+/* public/css/styles.css — Estilos globales ERP Hotel Rosita */
+body { font-family: 'Segoe UI', sans-serif; }
+.sidebar { min-height: 100vh; background-color: #212529; }
+.sidebar .nav-link { color: #adb5bd; }
+.sidebar .nav-link:hover, .sidebar .nav-link.active { color: #ffffff; background-color: #343a40; }
+.card { border-radius: 8px; }
+.table thead { background-color: #212529; color: white; }
